@@ -34,3 +34,25 @@ def test_legacy_and_empty_corpus_not_silently_replaced(monkeypatch):
     with pytest.raises(ValueError):store.publish_snapshot(c,[],[],alias='fresh')
     assert {x.name for x in c.get_collections().collections}=={'legacy'}
     c.close()
+
+def test_ambiguous_post_commit_error_never_deletes_active_candidate(monkeypatch):
+    c=QdrantClient(':memory:')
+    first=store.publish_snapshot(c,chunks('old'),[[1.,0.]],alias='a')
+    original=c.update_collection_aliases
+    def commit_then_fail(*a,**kw):
+        original(*a,**kw)
+        raise RuntimeError('simulated response loss after commit')
+    monkeypatch.setattr(c,'update_collection_aliases',commit_then_fail)
+    with pytest.raises(RuntimeError):store.publish_snapshot(c,chunks('new'),[[1.,0.]],alias='a')
+    active=c.get_aliases().aliases[0].collection_name
+    assert active!=first['collection']
+    assert c.query_points(collection_name='a',query=[1.,0.]).points[0].payload['text']=='new'
+    assert len(c.get_collections().collections)==2
+    c.close()
+
+@pytest.mark.parametrize('vectors',[[[1.,0.],[1.]],[[float('nan'),0.]],[[float('inf'),0.]]])
+def test_bad_vectors_never_create_candidate(vectors):
+    c=QdrantClient(':memory:')
+    with pytest.raises(ValueError):store.publish_snapshot(c,chunks(*['x']*len(vectors)),vectors,alias='a')
+    assert not c.get_collections().collections
+    c.close()
