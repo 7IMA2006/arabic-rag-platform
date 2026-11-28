@@ -118,3 +118,7 @@ The local model now loads once per process rather than once per request. This im
 ## Safer default: exact quotes, not generated answers
 
 The default provider is now `extractive`. It does not call an LLM. It returns one exact source sentence only when all non-stopword question tokens match it, labels it explicitly as a quote, and supplies the selected source. It abstains on no match, competing passages, yes/no questions, causal questions and temporal questions. Regression tests cover the observed negation, missing-answer and adversarial-text cases. This intentionally sacrifices recall. It is lexical matching, NOT semantic verification, calibrated confidence or proof of prompt-injection resistance. An exact quote can still contain a false or malicious statement. Inspect sources. Other providers require explicit `ARAG_LLM_PROVIDER` selection; local Qwen remains unfit for trusted answers based on the published diagnostic run.
+
+## External quote audit
+
+`eval/tydiqa_quote_audit.py` audits the frozen quote rule against all Arabic examples in the external **TyDiQA-GoldP validation** split. See `evidence/tydiqa-quote-audit.json` and `eval/DATA_SOURCES.md`. This is a coverage/reference-containment audit on supplied gold passages, NOT official answer-span EM/F1, retrieval evaluation, human factuality review or calibrated refusal testing. No dataset text is redistributed. The deliberately conservative rule loses substantial recall; abstaining on an answerable example is a limitation, not a success.
