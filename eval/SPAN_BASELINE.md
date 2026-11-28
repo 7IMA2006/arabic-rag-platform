@@ -28,3 +28,20 @@ python /path/to/upstream/evaluate-v1.1.py /tmp/tydiqa-span-gold.json /tmp/tydiqa
 ```
 
 Private temporary files contain source questions/passages and predictions. Do not commit them. Committed evidence has IDs, offsets, margins, latencies and aggregate metrics only. Dataset source/rights caveats are in `DATA_SOURCES.md`. Full-set scoring, decoder tests, human error analysis and independent held-out review remain before promotion.
+
+## Full Arabic GoldP validation, subsequent run
+
+The same pinned weights and decoding settings now ran on **all 921 Arabic TyDiQA-GoldP validation examples**. Exact match **39.84799**, token F1 **53.22388**, 145 empty answers. This is a previously viewed validation set, not an untouched test set. No threshold or model tuning was done between subset and full runs. The pure decoder was factored out and tested, without changing intended decoding behavior. Full evidence is in `evidence/span-full/`.
+
+Six decoder regression tests verify question/special/padding exclusion, maximum span length, null-score ties, cross-window selection and original-character offsets, empty inputs and structural validation. They establish those algorithmic properties, not model factuality or completeness. Batch checkpointing now validates model/source/sample identity to avoid silently combining experiments. Use a fresh output directory for a different source or limit. Set `--max-new` for bounded resume calls; 0 processes the remaining set in one call. Older run evidence was produced before identity guards were added.
+
+## Second-corpus check: XQuAD Arabic exploratory subset
+
+Primary source: https://github.com/google-deepmind/xquad
+Revision: `7d30520c717524000f0d9d2f9c10a069acd9d285`.
+Source file: `xquad.ar.json`. Publisher license: **CC-BY-SA-4.0**.
+Credit: Artetxe, Ruder and Yogatama (2019), “On the Cross-lingual Transferability of Monolingual Representations”. The source describes professional Arabic translations of SQuAD v1.1 development questions/passages. No source text or predicted text is redistributed here, only IDs, offsets, margins and metrics.
+
+The first 200 lexicographically sorted IDs were scored with the same model/decoder and upstream evaluator: **37.5 EM, 48.03392 token F1**. This was an exploratory partial run stopped at 200 to bound CPU work, not the full 1,190-example result or a pre-registered benchmark. No model or threshold tuning followed these scores. It is a second corpus with different collection/translation style, **not a true cross-domain check**: both corpora use Wikipedia. The model was trained on SQuAD 2.0 and XQuAD derives from SQuAD 1.1 development, so possible evaluation exposure and source overlap prevent calling it clean out-of-distribution validation. We do not claim an independent test set.
+
+The weaker second-corpus score reinforces non-promotion. Business/medical/legal domain validation, human review and calibrated unanswerable tests remain open. Serving stays quote-only. Source conversion prefixes IDs with `arabic-` only to use the same language filter; the title/context/question/answer spans are unchanged.

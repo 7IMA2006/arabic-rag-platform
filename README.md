@@ -128,3 +128,7 @@ The default provider is now `extractive`. It does not call an LLM. It returns on
 A pinned multilingual span model was evaluated offline on a deterministic 100-question Arabic **TyDiQA-GoldP** subset with the upstream-recommended SQuAD v1.1 scorer: EM 42.0, token F1 55.84558. This is not the official TyDiQA baseline implementation, not the full set, and not a promoted serving model. See `eval/SPAN_BASELINE.md` for decoder, licenses, dependencies, latency and limits.
 
 Authenticated `/metrics` now exposes per-process HTTP request/status counts and accumulated duration in Prometheus text format. Labels are restricted to known routes plus `other`, never question text or arbitrary URL paths. Counters reset on restart and are not aggregated across workers. No histograms, persistent metrics backend, alerts or production SLO are configured. Use a local collector and protect this endpoint like the API.
+
+### Full span evaluation update
+
+All **921 Arabic TyDiQA-GoldP validation** examples now score EM **39.84799**, F1 **53.22388** with the unchanged model/decoder and upstream scorer. Six pure decoder regression tests are included; 24 repository tests pass. An exploratory 200-ID XQuAD Arabic subset scores EM **37.5**, F1 **48.03392**. It is a second Wikipedia corpus, not genuine cross-domain or contamination-free validation. Do not describe these as production quality. Details and attribution are in `eval/SPAN_BASELINE.md`; full-set and partial-set evidence are separate directories. Nothing promoted to serving.
