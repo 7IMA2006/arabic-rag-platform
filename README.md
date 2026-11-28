@@ -104,3 +104,7 @@ MIT - see [LICENSE](LICENSE).
 Each query appends a trace ID, UTC time, provider, source filenames, similarity scores and latency to `.traces/requests.jsonl`. Full question/document text is deliberately omitted. This local trace sink is not a distributed observability service.
 
 The retrieval suite now has 20 questions, still over only three authored sample documents. These are development checks, not an independent benchmark. Prompt injection defenses, access control and answer-faithfulness evaluation remain future work.
+
+## API access and health
+
+Set `ARAG_API_KEY` to a local secret before using `/query` or `/ingest`; send it in the `X-API-Key` header. These operations fail closed when the key is unset. Existing no-header examples require this header now. Bind to loopback. `/health` returns 503 if the index cannot be opened. Read `SECURITY.md` before enabling any remote access. API-key checks do not provide prompt-injection resistance or tenant isolation.

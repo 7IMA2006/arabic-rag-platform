@@ -1,7 +1,10 @@
 """FastAPI surface for the RAG platform."""
 from __future__ import annotations
 
-from fastapi import FastAPI
+import os
+import secrets
+from fastapi import FastAPI, Depends, Header, HTTPException
+from pydantic import Field
 from pydantic import BaseModel
 
 from . import config, ingest, pipeline, store
@@ -10,13 +13,21 @@ app = FastAPI(title="arabic-rag-platform", version="0.1.0")
 
 
 class QueryRequest(BaseModel):
-    question: str
+    question: str = Field(min_length=1, max_length=4000)
     top_k: int = __import__("pydantic").Field(default=config.TOP_K, ge=1, le=20)
 
 
 class QueryResponse(BaseModel):
     answer: str
     sources: list[dict]
+
+
+def authorize(x_api_key: str | None = Header(default=None)):
+    expected = os.environ.get("ARAG_API_KEY", "")
+    if not expected:
+        raise HTTPException(503, "Set ARAG_API_KEY before enabling API operations")
+    if not x_api_key or not secrets.compare_digest(x_api_key, expected):
+        raise HTTPException(401, "Invalid API key")
 
 
 @app.get("/health")
@@ -28,17 +39,17 @@ def health() -> dict:
         finally:
             client.close()
     except Exception:
-        docs = 0
+        raise HTTPException(503, "Index unavailable")
     return {"status": "ok", "indexed_chunks": docs, "llm_provider": config.LLM_PROVIDER}
 
 
-@app.post("/ingest")
+@app.post("/ingest", dependencies=[Depends(authorize)])
 def ingest_docs() -> dict:
     n = ingest.run()
     return {"indexed": n}
 
 
-@app.post("/query", response_model=QueryResponse)
+@app.post("/query", response_model=QueryResponse, dependencies=[Depends(authorize)])
 def query(req: QueryRequest) -> QueryResponse:
     result = pipeline.ask(req.question, top_k=req.top_k)
     return QueryResponse(answer=result.answer, sources=result.sources)
