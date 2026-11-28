@@ -27,7 +27,7 @@ def ask(question: str, top_k: int = config.TOP_K) -> Answer:
             answer, contexts = quote(question, contexts)
         else:
             answer = llm.generate(question, contexts) if contexts else "لا توجد مصادر مفهرسة بعد."
-        record({'trace_id':trace_id,'provider':config.LLM_PROVIDER,'latency_ms':round((time.monotonic()-started)*1000),'sources':[c['source'] for c in contexts],'scores':[c['score'] for c in contexts],'status':'ok'})
+        record({'trace_id':trace_id,'provider':config.LLM_PROVIDER,'latency_ms':round((time.monotonic()-started)*1000),'sources':[c['source'] for c in contexts],'scores':[c['score'] for c in contexts],'snapshots':sorted({c.get('snapshot','unknown') for c in contexts}),'status':'ok'})
         return Answer(question=question, answer=answer, sources=contexts)
     except Exception as exc:
         record({'trace_id':trace_id,'status':'error','error_type':type(exc).__name__})

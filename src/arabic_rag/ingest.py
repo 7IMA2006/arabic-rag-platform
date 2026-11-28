@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 
 from . import chunking, config, embeddings, store
 
@@ -18,7 +19,7 @@ def run() -> int:
         for i, chunk in enumerate(
             chunking.chunk_text(text, size=config.CHUNK_SIZE, overlap=config.CHUNK_OVERLAP)
         ):
-            chunks.append({"text": chunk, "source": path.relative_to(config.DOCS_DIR).as_posix(), "chunk_index": i})
+            chunks.append({"text": chunk, "source": path.relative_to(config.DOCS_DIR).as_posix(), "chunk_index": i, "document_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "chunk_sha256": hashlib.sha256(chunk.encode("utf-8")).hexdigest()})
 
     if not chunks:
         print(f"no documents found under {config.DOCS_DIR}")

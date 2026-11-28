@@ -38,10 +38,12 @@ def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[f
 
 
 def search(client: QdrantClient, vector: list[float], top_k: int = config.TOP_K) -> list[dict]:
+    aliases={a.alias_name:a.collection_name for a in client.get_aliases().aliases}
+    snapshot=aliases.get(config.COLLECTION,config.COLLECTION)
     response = client.query_points(
-        collection_name=config.COLLECTION, query=vector, limit=top_k
+        collection_name=snapshot, query=vector, limit=top_k
     )
-    return [{"score": h.score, **h.payload} for h in response.points]
+    return [{**h.payload,"score":h.score,"snapshot":snapshot} for h in response.points]
 
 
 def count(client: QdrantClient) -> int:

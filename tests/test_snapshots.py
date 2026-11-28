@@ -10,7 +10,9 @@ def test_update_delete_switch_and_restart(tmp_path,monkeypatch):
     first=store.publish_snapshot(c,chunks('old','deleted'),[[1.,0.],[0.,1.]])
     second=store.publish_snapshot(c,chunks('edited'),[[1.,0.]])
     assert store.count(c)==1
-    assert [r['text'] for r in store.search(c,[1.,0.])]==['edited']
+    results=store.search(c,[1.,0.])
+    assert [r['text'] for r in results]==['edited']
+    assert results[0]['snapshot']==second['collection']
     assert c.count(collection_name=first['collection']).count==2
     c.close();c=QdrantClient(path=str(tmp_path/'q'))
     assert store.count(c)==1
