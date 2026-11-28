@@ -3,3 +3,18 @@
 {"question": "ما تقنية الاسترجاع المعزز بالتوليد؟", "expected_source": "ai.md", "keywords": ["استرجاع", "توليد"]}
 {"question": "ما أشهر تراخيص البرمجيات مفتوحة المصدر؟", "expected_source": "open_source.md", "keywords": ["MIT", "أباتشي", "جنو"]}
 {"question": "ماذا تربط قناة السويس؟", "expected_source": "egypt.md", "keywords": ["البحر الأحمر", "البحر الأبيض"]}
+{"question": "ما المدينة التي تعد عاصمة جمهورية مصر العربية؟", "expected_source": "egypt.md", "keywords": []}
+{"question": "أين تقع شبه جزيرة سيناء؟", "expected_source": "egypt.md", "keywords": []}
+{"question": "ما اسم النهر الرئيسي في مصر؟", "expected_source": "egypt.md", "keywords": []}
+{"question": "أين يتركز سكان مصر؟", "expected_source": "egypt.md", "keywords": []}
+{"question": "ما أشهر آثار الجيزة؟", "expected_source": "egypt.md", "keywords": []}
+{"question": "ما الممر الملاحي الرابط بين البحرين؟", "expected_source": "egypt.md", "keywords": []}
+{"question": "ما المقصود بالذكاء الاصطناعي؟", "expected_source": "ai.md", "keywords": []}
+{"question": "ما البنية المستخدمة في النماذج اللغوية الكبيرة؟", "expected_source": "ai.md", "keywords": []}
+{"question": "في أي عام ظهرت بنية المحولات؟", "expected_source": "ai.md", "keywords": []}
+{"question": "كيف تقلل تقنية RAG اختلاق المعلومات؟", "expected_source": "ai.md", "keywords": []}
+{"question": "ما تحديات معالجة العربية؟", "expected_source": "ai.md", "keywords": []}
+{"question": "لماذا نحتاج أدوات تضمين تدعم اللغة العربية؟", "expected_source": "ai.md", "keywords": []}
+{"question": "هل يمكن تعديل الشيفرة مفتوحة المصدر؟", "expected_source": "open_source.md", "keywords": []}
+{"question": "لماذا تساهم الشركات في المصدر المفتوح؟", "expected_source": "open_source.md", "keywords": []}
+{"question": "كيف يبني المهندس سجلا علنيا للمساهمات؟", "expected_source": "open_source.md", "keywords": []}

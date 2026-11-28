@@ -11,7 +11,7 @@ app = FastAPI(title="arabic-rag-platform", version="0.1.0")
 
 class QueryRequest(BaseModel):
     question: str
-    top_k: int = config.TOP_K
+    top_k: int = __import__("pydantic").Field(default=config.TOP_K, ge=1, le=20)
 
 
 class QueryResponse(BaseModel):
@@ -22,7 +22,11 @@ class QueryResponse(BaseModel):
 @app.get("/health")
 def health() -> dict:
     try:
-        docs = store.count(store.get_client())
+        client = store.get_client()
+        try:
+            docs = store.count(client)
+        finally:
+            client.close()
     except Exception:
         docs = 0
     return {"status": "ok", "indexed_chunks": docs, "llm_provider": config.LLM_PROVIDER}

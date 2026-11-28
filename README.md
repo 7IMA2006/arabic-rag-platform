@@ -1,6 +1,6 @@
 # Arabic RAG Platform
 
-A production-shaped, open-source **retrieval-augmented generation** platform for Arabic documents.
+A local-first, open-source **retrieval-augmented generation** platform for Arabic documents.
 Ask a question in Arabic, get an answer grounded in your own files, with citations to the exact source chunks.
 
 Built as a hands-on GenAI engineering portfolio project by [Ebrahim Fathy](https://github.com/7IMA2006).
@@ -77,12 +77,12 @@ make eval
 ```
 
 Runs the committed eval set (`eval/eval_set.jsonl`) against the index and prints
-hit rate and MRR. CI fails if hit rate drops below 0.60. Current sample index: **hit_rate@5 = 1.00, MRR@5 = 1.00**.
+hit rate and MRR. CI fails if hit rate drops below 0.60. See `make eval` for current metrics on the expanded development set.
 
 ## Design choices
 
-- **Arabic-aware chunking**: unifies alef forms, strips tatweel/diacritics, splits on Arabic punctuation, never cuts words.
-- **Citations**: the system prompt forces `[n]` source markers, and every answer returns its retrieved chunks with scores.
+- **Arabic-aware chunking**: unifies alef forms, strips tatweel/diacritics, splits on Arabic punctuation, uses character overlap, which can start mid-word.
+- **Citations**: the system prompt requests `[n]` source markers, and every answer returns its retrieved chunks with scores.
 - **Honest fallback**: the model is instructed to say "I don't know from the available sources" when retrieval misses.
 
 ## Roadmap
@@ -96,3 +96,11 @@ hit rate and MRR. CI fails if hit rate drops below 0.60. Current sample index: *
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+## Tested local generation and tracing
+
+`ARAG_LLM_PROVIDER=transformers make serve` uses Qwen/Qwen2.5-0.5B-Instruct on CPU, without an API key. The model downloads on first use. An actual Arabic generation smoke test returned the capital of Egypt correctly. This small model is a baseline, not a guarantee of factual answers or citations. Groq/Ollama adapters are optional and were not exercised against live services.
+
+Each query appends a trace ID, UTC time, provider, source filenames, similarity scores and latency to `.traces/requests.jsonl`. Full question/document text is deliberately omitted. This local trace sink is not a distributed observability service.
+
+The retrieval suite now has 20 questions, still over only three authored sample documents. These are development checks, not an independent benchmark. Prompt injection defenses, access control and answer-faithfulness evaluation remain future work.

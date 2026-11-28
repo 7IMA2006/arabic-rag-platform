@@ -28,6 +28,8 @@ def generate(question: str, contexts: list[dict]) -> str:
     if provider == "echo":
         top = contexts[0]["text"] if contexts else ""
         return f"(وضع الاختبار بدون نموذج) أقرب مقتطف: {top}"
+    if provider == "transformers":
+        return _local_transformers(prompt)
     if provider == "groq":
         return _groq(prompt)
     if provider == "ollama":
@@ -68,3 +70,20 @@ def _ollama(prompt: str) -> str:
     )
     resp.raise_for_status()
     return resp.json()["response"].strip()
+
+
+def _local_transformers(prompt: str) -> str:
+    """Optional, actual local generation. Small model is a smoke-test baseline."""
+    from functools import lru_cache
+    import torch
+    from transformers import AutoTokenizer, AutoModelForCausalLM
+    model_name = "Qwen/Qwen2.5-0.5B-Instruct"
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForCausalLM.from_pretrained(model_name)
+    torch.set_num_threads(4)
+    messages = [{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":prompt}]
+    text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, max_length=2048)
+    with torch.no_grad():
+        outputs = model.generate(**inputs, max_new_tokens=100, do_sample=False)
+    return tokenizer.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()

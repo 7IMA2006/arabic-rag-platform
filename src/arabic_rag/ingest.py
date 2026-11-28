@@ -32,6 +32,7 @@ def run() -> int:
     n = store.upsert_chunks(client, chunks, vectors)
     total = store.count(client)
     print(f"indexed {n} chunks ({total} total in collection '{config.COLLECTION}')")
+    client.close()
     return n
 
 
