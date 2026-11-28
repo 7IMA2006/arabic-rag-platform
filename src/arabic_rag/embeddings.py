@@ -13,7 +13,7 @@ from . import config
 def _model():
     from sentence_transformers import SentenceTransformer
 
-    return SentenceTransformer(config.EMBEDDING_MODEL)
+    return SentenceTransformer(config.EMBEDDING_MODEL, revision=config.EMBEDDING_REVISION or None)
 
 
 def embed_passages(texts: list[str]) -> list[list[float]]:

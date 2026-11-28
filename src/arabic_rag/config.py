@@ -10,6 +10,12 @@ QDRANT_PATH = os.environ.get("ARAG_QDRANT_PATH", str(REPO_ROOT / ".qdrant"))
 COLLECTION = os.environ.get("ARAG_COLLECTION", "docs_active")
 EMBEDDING_MODEL = os.environ.get("ARAG_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
 
+EMBEDDING_REVISION = os.environ.get(
+    "ARAG_EMBEDDING_REVISION",
+    "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+    if EMBEDDING_MODEL == "intfloat/multilingual-e5-small" else "",
+)
+
 # LLM provider: "echo" (offline, for CI/tests), "groq" or "ollama"
 LLM_PROVIDER = os.environ.get("ARAG_LLM_PROVIDER", "extractive")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")

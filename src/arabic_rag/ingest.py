@@ -10,7 +10,7 @@ from . import chunking, config, embeddings, store
 def iter_documents():
     for path in sorted(config.DOCS_DIR.rglob("*")):
         if path.suffix.lower() in {".md", ".txt"} and path.is_file():
-            yield path, path.read_text(encoding="utf-8")
+            yield path, path.read_bytes().decode("utf-8")
 
 
 def run() -> int:

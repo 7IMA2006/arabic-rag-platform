@@ -58,3 +58,34 @@ def test_bad_vectors_never_create_candidate(vectors):
     with pytest.raises(ValueError):store.publish_snapshot(c,chunks(*['x']*len(vectors)),vectors,alias='a')
     assert not c.get_collections().collections
     c.close()
+
+
+def test_model_mismatch_same_dimension_rejected(tmp_path,monkeypatch):
+    monkeypatch.setattr(config,'COLLECTION','active')
+    c=QdrantClient(path=str(tmp_path/'q'))
+    store.publish_snapshot(c,chunks('text'),[[1.,0.]])
+    c.close();c=QdrantClient(path=str(tmp_path/'q'))
+    monkeypatch.setattr(config,'EMBEDDING_MODEL','different-model-same-size')
+    with pytest.raises(ValueError,match='configuration mismatch'):store.search(c,[1.,0.])
+    with pytest.raises(ValueError,match='configuration mismatch'):store.count(c)
+    c.close()
+
+
+def test_revision_mismatch_and_dimension_rejected(monkeypatch):
+    monkeypatch.setattr(config,'COLLECTION','active')
+    c=QdrantClient(':memory:')
+    store.publish_snapshot(c,chunks('text'),[[1.,0.]])
+    with pytest.raises(ValueError,match='dimension'):store.search(c,[1.])
+    monkeypatch.setattr(config,'EMBEDDING_REVISION','different-revision')
+    with pytest.raises(ValueError,match='configuration mismatch'):store.search(c,[1.,0.])
+    with pytest.raises(ValueError,match='configuration mismatch'):store.count(c)
+    c.close()
+
+
+def test_old_unidentified_index_requires_rebuild(monkeypatch):
+    from qdrant_client.models import VectorParams,Distance
+    monkeypatch.setattr(config,'COLLECTION','old')
+    c=QdrantClient(':memory:')
+    c.create_collection('old',vectors_config=VectorParams(size=2,distance=Distance.COSINE))
+    with pytest.raises(ValueError,match='missing metadata'):store.search(c,[1.,0.])
+    c.close()

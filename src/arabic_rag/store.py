@@ -10,6 +10,14 @@ from qdrant_client.models import Distance, PointStruct, VectorParams, CreateAlia
 from . import config
 
 
+def embedding_contract():
+    # Explicit configuration identity, not proof of upstream weight immutability.
+    return {"schema": 1, "model": config.EMBEDDING_MODEL,
+            "revision": config.EMBEDDING_REVISION,
+            "query_prefix": "query: ", "passage_prefix": "passage: ",
+            "normalize_embeddings": True}
+
+
 def get_client() -> QdrantClient:
     return QdrantClient(path=config.QDRANT_PATH)
 
@@ -37,9 +45,20 @@ def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[f
     return len(points)
 
 
-def search(client: QdrantClient, vector: list[float], top_k: int = config.TOP_K) -> list[dict]:
+def validated_snapshot(client):
     aliases={a.alias_name:a.collection_name for a in client.get_aliases().aliases}
     snapshot=aliases.get(config.COLLECTION,config.COLLECTION)
+    info=client.get_collection(snapshot)
+    metadata=info.config.metadata or {}
+    if metadata.get("embedding_contract") != embedding_contract():
+        raise ValueError("Embedding configuration mismatch or missing metadata; rebuild the index")
+    return snapshot,info
+
+
+def search(client: QdrantClient, vector: list[float], top_k: int = config.TOP_K) -> list[dict]:
+    snapshot,info=validated_snapshot(client)
+    if info.config.params.vectors.size != len(vector):
+        raise ValueError("Query vector dimension does not match snapshot")
     response = client.query_points(
         collection_name=snapshot, query=vector, limit=top_k
     )
@@ -47,7 +66,8 @@ def search(client: QdrantClient, vector: list[float], top_k: int = config.TOP_K)
 
 
 def count(client: QdrantClient) -> int:
-    return client.count(collection_name=config.COLLECTION).count
+    snapshot,_=validated_snapshot(client)
+    return client.count(collection_name=snapshot).count
 
 
 def publish_snapshot(client,chunks,vectors,alias=None):
@@ -60,7 +80,7 @@ def publish_snapshot(client,chunks,vectors,alias=None):
     collections={c.name for c in client.get_collections().collections}
     if alias in collections:raise ValueError('Target is a legacy collection; choose a new ARAG_COLLECTION alias, do not delete it')
     name='snapshot_'+str(uuid.uuid4()).replace('-','')
-    client.create_collection(collection_name=name,vectors_config=VectorParams(size=dimension,distance=Distance.COSINE))
+    client.create_collection(collection_name=name,vectors_config=VectorParams(size=dimension,distance=Distance.COSINE),metadata={"embedding_contract": embedding_contract()})
     try:
         for start in range(0,len(chunks),128):
             upsert_chunks(client,chunks[start:start+128],vectors[start:start+128],collection_name=name)
