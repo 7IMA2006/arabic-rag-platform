@@ -1,0 +1,6 @@
+# Use a separate environment from current sentence-transformers 6.x.
+transformers==4.57.6
+sentencepiece==0.2.0
+pandas>=2.0
+pyarrow>=14
+# Install CPU torch appropriate for your platform from pytorch.org.

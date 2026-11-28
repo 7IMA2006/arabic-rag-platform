@@ -2,14 +2,29 @@
 from __future__ import annotations
 
 import os
+import time
 import secrets
-from fastapi import FastAPI, Depends, Header, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException, Request
+from fastapi.responses import PlainTextResponse
+from .metrics import Metrics
 from pydantic import Field
 from pydantic import BaseModel
 
 from . import config, ingest, pipeline, store
 
 app = FastAPI(title="arabic-rag-platform", version="0.1.0")
+metrics=Metrics()
+
+@app.middleware("http")
+async def observe_http(request:Request,call_next):
+    started=time.monotonic();status=500
+    # Bound labels; arbitrary requested URLs never become metric labels.
+    route=request.url.path if request.url.path in {'/health','/query','/ingest','/metrics'} else 'other'
+    try:
+        response=await call_next(request);status=response.status_code;return response
+    finally:
+        metrics.observe(route,status,time.monotonic()-started)
+
 
 
 class QueryRequest(BaseModel):
@@ -53,3 +68,8 @@ def ingest_docs() -> dict:
 def query(req: QueryRequest) -> QueryResponse:
     result = pipeline.ask(req.question, top_k=req.top_k)
     return QueryResponse(answer=result.answer, sources=result.sources)
+
+
+@app.get('/metrics',dependencies=[Depends(authorize)],response_class=PlainTextResponse)
+def operational_metrics():
+    return metrics.render()

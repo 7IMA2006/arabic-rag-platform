@@ -122,3 +122,9 @@ The default provider is now `extractive`. It does not call an LLM. It returns on
 ## External quote audit
 
 `eval/tydiqa_quote_audit.py` audits the frozen quote rule against all Arabic examples in the external **TyDiQA-GoldP validation** split. See `evidence/tydiqa-quote-audit.json` and `eval/DATA_SOURCES.md`. This is a coverage/reference-containment audit on supplied gold passages, NOT official answer-span EM/F1, retrieval evaluation, human factuality review or calibrated refusal testing. No dataset text is redistributed. The deliberately conservative rule loses substantial recall; abstaining on an answerable example is a limitation, not a success.
+
+## Span-answer experiment and operational metrics
+
+A pinned multilingual span model was evaluated offline on a deterministic 100-question Arabic **TyDiQA-GoldP** subset with the upstream-recommended SQuAD v1.1 scorer: EM 42.0, token F1 55.84558. This is not the official TyDiQA baseline implementation, not the full set, and not a promoted serving model. See `eval/SPAN_BASELINE.md` for decoder, licenses, dependencies, latency and limits.
+
+Authenticated `/metrics` now exposes per-process HTTP request/status counts and accumulated duration in Prometheus text format. Labels are restricted to known routes plus `other`, never question text or arbitrary URL paths. Counters reset on restart and are not aggregated across workers. No histograms, persistent metrics backend, alerts or production SLO are configured. Use a local collector and protect this endpoint like the API.
