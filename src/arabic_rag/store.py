@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import uuid
+import math
 
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import Distance, PointStruct, VectorParams, CreateAliasOperation, CreateAlias, DeleteAliasOperation, DeleteAlias
 
 from . import config
 
@@ -22,7 +23,7 @@ def ensure_collection(client: QdrantClient, vector_size: int) -> None:
         )
 
 
-def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[float]]) -> int:
+def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[float]], collection_name=None) -> int:
     if len(chunks)!=len(vectors):raise ValueError("one vector per chunk required")
     points = [
         PointStruct(
@@ -32,7 +33,7 @@ def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[f
         )
         for c, v in zip(chunks, vectors)
     ]
-    client.upsert(collection_name=config.COLLECTION, points=points)
+    client.upsert(collection_name=collection_name or config.COLLECTION, points=points,wait=True)
     return len(points)
 
 
@@ -45,3 +46,31 @@ def search(client: QdrantClient, vector: list[float], top_k: int = config.TOP_K)
 
 def count(client: QdrantClient) -> int:
     return client.count(collection_name=config.COLLECTION).count
+
+
+def publish_snapshot(client,chunks,vectors,alias=None):
+    """Build before swapping a local alias; retain previous collections for rollback."""
+    alias=alias or config.COLLECTION
+    if not chunks or len(chunks)!=len(vectors):raise ValueError('nonempty corpus and one vector per chunk required')
+    dimension=len(vectors[0])
+    if not dimension or any(len(v)!=dimension or any(not math.isfinite(x) for x in v) for v in vectors):
+        raise ValueError('vectors must have a common nonzero dimension and finite values')
+    collections={c.name for c in client.get_collections().collections}
+    if alias in collections:raise ValueError('Target is a legacy collection; choose a new ARAG_COLLECTION alias, do not delete it')
+    name='snapshot_'+str(uuid.uuid4()).replace('-','')
+    client.create_collection(collection_name=name,vectors_config=VectorParams(size=dimension,distance=Distance.COSINE))
+    try:
+        for start in range(0,len(chunks),128):
+            upsert_chunks(client,chunks[start:start+128],vectors[start:start+128],collection_name=name)
+        if client.count(collection_name=name,exact=True).count!=len(chunks):raise ValueError('snapshot count verification failed')
+        # Resolve current alias before the commit boundary. No fallible cleanup after swap.
+        exists=any(a.alias_name==alias for a in client.get_aliases().aliases)
+        operations=([DeleteAliasOperation(delete_alias=DeleteAlias(alias_name=alias))] if exists else [])
+        operations.append(CreateAliasOperation(create_alias=CreateAlias(alias_name=alias,collection_name=name)))
+        client.update_collection_aliases(change_aliases_operations=operations)
+    except BaseException:
+        # Re-read before deleting: an ambiguous commit failure may have activated it.
+        active={a.collection_name for a in client.get_aliases().aliases}
+        if name not in active:client.delete_collection(collection_name=name)
+        raise
+    return {'collection':name,'alias':alias,'chunks':len(chunks)}

@@ -7,7 +7,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCS_DIR = Path(os.environ.get("ARAG_DOCS_DIR", REPO_ROOT / "data" / "docs"))
 QDRANT_PATH = os.environ.get("ARAG_QDRANT_PATH", str(REPO_ROOT / ".qdrant"))
-COLLECTION = os.environ.get("ARAG_COLLECTION", "docs")
+COLLECTION = os.environ.get("ARAG_COLLECTION", "docs_active")
 EMBEDDING_MODEL = os.environ.get("ARAG_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
 
 # LLM provider: "echo" (offline, for CI/tests), "groq" or "ollama"

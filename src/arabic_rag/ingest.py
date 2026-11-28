@@ -28,11 +28,9 @@ def run() -> int:
     vectors = embeddings.embed_passages([c["text"] for c in chunks])
     client=store.get_client()
     try:
-        store.ensure_collection(client, vector_size=len(vectors[0]))
-        n=store.upsert_chunks(client,chunks,vectors)
-        total=store.count(client)
-        print(f"indexed {n} chunks ({total} total in collection '{config.COLLECTION}')")
-        return n
+        snapshot=store.publish_snapshot(client,chunks,vectors)
+        print(f"published {snapshot['chunks']} chunks via alias {snapshot['alias']}")
+        return snapshot['chunks']
     finally:
         client.close()
 

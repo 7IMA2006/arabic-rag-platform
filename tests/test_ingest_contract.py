@@ -21,7 +21,7 @@ def test_failed_upsert_closes_client_and_preserves_relative_source(tmp_path,monk
     def fail(c,chunks,vectors):
         assert chunks[0]['source']=='sub/file.txt'
         raise RuntimeError('simulated failure')
-    monkeypatch.setattr(store,'upsert_chunks',fail)
+    monkeypatch.setattr(store,'publish_snapshot',fail)
     with pytest.raises(RuntimeError):ingest.run()
     assert client.closed
 
