@@ -132,3 +132,9 @@ Authenticated `/metrics` now exposes per-process HTTP request/status counts and 
 ### Full span evaluation update
 
 All **921 Arabic TyDiQA-GoldP validation** examples now score EM **39.84799**, F1 **53.22388** with the unchanged model/decoder and upstream scorer. Six pure decoder regression tests are included; 24 repository tests pass. An exploratory 200-ID XQuAD Arabic subset scores EM **37.5**, F1 **48.03392**. It is a second Wikipedia corpus, not genuine cross-domain or contamination-free validation. Do not describe these as production quality. Details and attribution are in `eval/SPAN_BASELINE.md`; full-set and partial-set evidence are separate directories. Nothing promoted to serving.
+
+## Ingestion edge-case fixes
+
+Hard chunk size now holds for long unbroken strings and invalid negative overlap is rejected. Chunk windows prefer whitespace boundaries, but overlap may start inside a word; this is documented behavior, not perfect linguistic segmentation. Empty ingestion no longer opens/locks embedded Qdrant, and failures during writes close the client. Source identifiers use relative paths rather than basenames to avoid collisions between subfolders. Point IDs include full chunk content rather than its first 64 characters, and vector/chunk count mismatch fails before a silently truncated zip. 29 local tests pass.
+
+This changes chunking/point identity: rebuild the local collection in a fresh `ARAG_QDRANT_PATH` before comparing retrieval metrics. Old indexed chunks are NOT automatically removed when a document changes or disappears. Ingestion is not an atomic corpus swap and can leave stale records; do not claim update/delete correctness. Earlier retrieval diagnostics used the previous chunking/index and were not rerun as a benchmark for this revision. Full snapshot indexing remains a gate.

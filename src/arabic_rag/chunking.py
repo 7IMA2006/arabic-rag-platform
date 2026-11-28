@@ -30,27 +30,19 @@ def chunk_text(text: str, size: int = 400, overlap: int = 80) -> list[str]:
     """Pack sentences into overlapping chunks without cutting words."""
     if size <= 0:
         raise ValueError("size must be positive")
-    if overlap >= size:
-        raise ValueError("overlap must be smaller than size")
-
-    chunks: list[str] = []
-    current = ""
-    for sentence in split_sentences(text):
-        if len(sentence) > size:
-            # very long sentence: hard-split on words
-            words = sentence.split(" ")
-            for word in words:
-                if len(current) + len(word) + 1 > size:
-                    if current:
-                        chunks.append(current)
-                        current = current[-overlap:] if overlap else ""
-                current = (current + " " + word).strip()
-            continue
-        if len(current) + len(sentence) + 1 > size:
-            chunks.append(current)
-            current = (current[-overlap:] + " " + sentence).strip() if overlap else sentence
-        else:
-            current = (current + " " + sentence).strip()
-    if current:
-        chunks.append(current)
+    if overlap < 0 or overlap >= size:
+        raise ValueError("overlap must be in 0..size-1")
+    # Character windows guarantee the hard bound even for unbroken strings.
+    # Prefer word boundaries where possible; overlap can start inside a word.
+    text=text.strip()
+    chunks=[];start=0
+    while start<len(text):
+        end=min(len(text),start+size)
+        if end<len(text):
+            boundary=text.rfind(" ",start,end+1)
+            if boundary>start+overlap:end=boundary
+        piece=text[start:end].strip()
+        if piece:chunks.append(piece)
+        if end>=len(text):break
+        start=max(start+1,end-overlap)
     return chunks

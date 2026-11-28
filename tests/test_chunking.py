@@ -27,3 +27,15 @@ def test_chunk_text_rejects_bad_overlap():
     except ValueError:
         return
     raise AssertionError("expected ValueError")
+
+
+def test_unbroken_long_token_and_negative_overlap():
+    import pytest
+    assert all(len(x)<=10 for x in chunk_text('x'*101,size=10,overlap=3))
+    with pytest.raises(ValueError):chunk_text('text',size=10,overlap=-1)
+
+
+def test_chunking_empty_and_maximum_overlap_terminates():
+    assert chunk_text('   ',size=10,overlap=9)==[]
+    chunks=chunk_text('ا'*40,size=10,overlap=9)
+    assert chunks and len(chunks)<=40 and all(len(c)<=10 for c in chunks)

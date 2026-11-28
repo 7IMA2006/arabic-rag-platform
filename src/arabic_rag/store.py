@@ -23,9 +23,10 @@ def ensure_collection(client: QdrantClient, vector_size: int) -> None:
 
 
 def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[float]]) -> int:
+    if len(chunks)!=len(vectors):raise ValueError("one vector per chunk required")
     points = [
         PointStruct(
-            id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"{c['source']}:{c['chunk_index']}:{c['text'][:64]}")),
+            id=str(uuid.uuid5(uuid.NAMESPACE_URL, f"{c['source']}:{c['chunk_index']}:{c['text']}")),
             vector=v,
             payload=c,
         )
