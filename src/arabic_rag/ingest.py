@@ -15,9 +15,8 @@ def iter_documents():
 def run() -> int:
     chunks: list[dict] = []
     for path, text in iter_documents():
-        normalized = chunking.normalize_arabic(text)
         for i, chunk in enumerate(
-            chunking.chunk_text(normalized, size=config.CHUNK_SIZE, overlap=config.CHUNK_OVERLAP)
+            chunking.chunk_text(text, size=config.CHUNK_SIZE, overlap=config.CHUNK_OVERLAP)
         ):
             chunks.append({"text": chunk, "source": path.relative_to(config.DOCS_DIR).as_posix(), "chunk_index": i})
 

@@ -10,7 +10,7 @@ def test_empty_ingest_does_not_open_store(tmp_path,monkeypatch):
 
 
 def test_failed_upsert_closes_client_and_preserves_relative_source(tmp_path,monkeypatch):
-    (tmp_path/'sub').mkdir();(tmp_path/'sub/file.txt').write_text('نص عربي للاختبار')
+    (tmp_path/'sub').mkdir();(tmp_path/'sub/file.txt').write_text('نَصّ عَرَبي للاختبار')
     monkeypatch.setattr(config,'DOCS_DIR',tmp_path)
     class Client:
         closed=False
@@ -20,6 +20,7 @@ def test_failed_upsert_closes_client_and_preserves_relative_source(tmp_path,monk
     monkeypatch.setattr(store,'ensure_collection',lambda *a,**k:None)
     def fail(c,chunks,vectors):
         assert chunks[0]['source']=='sub/file.txt'
+        assert chunks[0]['text']=='نَصّ عَرَبي للاختبار'
         raise RuntimeError('simulated failure')
     monkeypatch.setattr(store,'publish_snapshot',fail)
     with pytest.raises(RuntimeError):ingest.run()
