@@ -1,0 +1,8 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      ARAG_LLM_PROVIDER: ${ARAG_LLM_PROVIDER:-echo}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}

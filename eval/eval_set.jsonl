@@ -1,0 +1,5 @@
+{"question": "ما عاصمة مصر؟", "expected_source": "egypt.md", "keywords": ["القاهرة"]}
+{"question": "كم يبلغ عدد سكان مصر؟", "expected_source": "egypt.md", "keywords": ["مئة مليون", "100"]}
+{"question": "ما تقنية الاسترجاع المعزز بالتوليد؟", "expected_source": "ai.md", "keywords": ["استرجاع", "توليد"]}
+{"question": "ما أشهر تراخيص البرمجيات مفتوحة المصدر؟", "expected_source": "open_source.md", "keywords": ["MIT", "أباتشي", "جنو"]}
+{"question": "ماذا تربط قناة السويس؟", "expected_source": "egypt.md", "keywords": ["البحر الأحمر", "البحر الأبيض"]}
