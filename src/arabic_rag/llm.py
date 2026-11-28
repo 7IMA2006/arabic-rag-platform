@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import httpx
+from functools import lru_cache
 
 from . import config
 
@@ -72,14 +73,18 @@ def _ollama(prompt: str) -> str:
     return resp.json()["response"].strip()
 
 
-def _local_transformers(prompt: str) -> str:
-    """Optional, actual local generation. Small model is a smoke-test baseline."""
-    from functools import lru_cache
-    import torch
+@lru_cache(maxsize=1)
+def _load_local_model():
     from transformers import AutoTokenizer, AutoModelForCausalLM
     model_name = "Qwen/Qwen2.5-0.5B-Instruct"
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForCausalLM.from_pretrained(model_name)
+    return (AutoTokenizer.from_pretrained(model_name),
+            AutoModelForCausalLM.from_pretrained(model_name))
+
+
+def _local_transformers(prompt: str) -> str:
+    """Actual local generation. Cached small model is an evaluation baseline."""
+    import torch
+    tokenizer, model = _load_local_model()
     torch.set_num_threads(4)
     messages = [{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":prompt}]
     text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)

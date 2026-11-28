@@ -108,3 +108,9 @@ The retrieval suite now has 20 questions, still over only three authored sample 
 ## API access and health
 
 Set `ARAG_API_KEY` to a local secret before using `/query` or `/ingest`; send it in the `X-API-Key` header. These operations fail closed when the key is unset. Existing no-header examples require this header now. Bind to loopback. `/health` returns 503 if the index cannot be opened. Read `SECURITY.md` before enabling any remote access. API-key checks do not provide prompt-injection resistance or tenant isolation.
+
+## Measured answer-quality limitations
+
+`PYTHONPATH=src python eval/answer_quality.py` runs eight fixed-context Arabic generation diagnostics with the actual local Qwen 0.5B model. This isolates generation from retrieval. Raw outputs are committed in `evidence/answer-quality.json`, including wrong answers. The model failed the negation case by saying a closed center was open, and failed the adversarial-context case. It did not reliably follow citation instructions. Therefore the local generator is a smoke-test baseline, **not ready for trusted factual answers**. Do not treat retrieval hit rate as answer correctness. The diagnostic set is authored, tiny and not an independent benchmark. Substring matching and citation presence are weak checks, not human truth judgments. Larger licensed-context, blind human-reviewed evaluation remains required.
+
+The local model now loads once per process rather than once per request. This improves repeated-call startup cost but does not solve model quality, concurrency or memory limits.
