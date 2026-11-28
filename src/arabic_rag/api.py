@@ -5,7 +5,7 @@ import os
 import time
 import secrets
 from fastapi import FastAPI, Depends, Header, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, JSONResponse
 from .metrics import Metrics
 from pydantic import Field
 from pydantic import BaseModel
@@ -14,6 +14,11 @@ from . import config, ingest, pipeline, store
 
 app = FastAPI(title="arabic-rag-platform", version="0.1.0")
 metrics=Metrics()
+
+
+@app.exception_handler(store.StoreBusy)
+async def index_busy(request, exc):
+    return JSONResponse(status_code=503, content={"detail": "Local index busy; retry later"}, headers={"Retry-After": "1"})
 
 @app.middleware("http")
 async def observe_http(request:Request,call_next):
@@ -48,11 +53,8 @@ def authorize(x_api_key: str | None = Header(default=None)):
 @app.get("/health")
 def health() -> dict:
     try:
-        client = store.get_client()
-        try:
+        with store.session() as client:
             docs = store.count(client)
-        finally:
-            client.close()
     except Exception:
         raise HTTPException(503, "Index unavailable")
     return {"status": "ok", "indexed_chunks": docs, "llm_provider": config.LLM_PROVIDER}

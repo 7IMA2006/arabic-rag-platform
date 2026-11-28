@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import uuid
 import math
+import threading
+from contextlib import contextmanager
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams, CreateAliasOperation, CreateAlias, DeleteAliasOperation, DeleteAlias
@@ -20,6 +22,28 @@ def embedding_contract():
 
 def get_client() -> QdrantClient:
     return QdrantClient(path=config.QDRANT_PATH)
+
+
+class StoreBusy(RuntimeError):
+    """The single local store is in use by another request."""
+
+
+_session_lock = threading.Lock()
+
+
+@contextmanager
+def session():
+    # Local Qdrant owns an exclusive path lock. Do not open competing clients.
+    if not _session_lock.acquire(blocking=False):
+        raise StoreBusy("Local index is busy; retry later")
+    try:
+        client = get_client()
+        try:
+            yield client
+        finally:
+            client.close()
+    finally:
+        _session_lock.release()
 
 
 def ensure_collection(client: QdrantClient, vector_size: int) -> None:

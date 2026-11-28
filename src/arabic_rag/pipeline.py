@@ -18,10 +18,10 @@ def ask(question: str, top_k: int = config.TOP_K) -> Answer:
     from .tracing import record
     started=time.monotonic()
     trace_id=str(uuid.uuid4())
-    client = store.get_client()
     try:
-        vector = embeddings.embed_query(question)
-        contexts = store.search(client, vector, top_k=top_k)
+        with store.session() as client:
+            vector = embeddings.embed_query(question)
+            contexts = store.search(client, vector, top_k=top_k)
         if config.LLM_PROVIDER == "extractive":
             from .extractive import quote
             answer, contexts = quote(question, contexts)
@@ -32,5 +32,3 @@ def ask(question: str, top_k: int = config.TOP_K) -> Answer:
     except Exception as exc:
         record({'trace_id':trace_id,'status':'error','error_type':type(exc).__name__})
         raise
-    finally:
-        client.close()

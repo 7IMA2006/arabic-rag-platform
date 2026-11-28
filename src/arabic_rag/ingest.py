@@ -26,13 +26,10 @@ def run() -> int:
         return 0
 
     vectors = embeddings.embed_passages([c["text"] for c in chunks])
-    client=store.get_client()
-    try:
+    with store.session() as client:
         snapshot=store.publish_snapshot(client,chunks,vectors)
         print(f"published {snapshot['chunks']} chunks via alias {snapshot['alias']}")
         return snapshot['chunks']
-    finally:
-        client.close()
 
 
 if __name__ == "__main__":
