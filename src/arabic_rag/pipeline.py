@@ -22,7 +22,11 @@ def ask(question: str, top_k: int = config.TOP_K) -> Answer:
     try:
         vector = embeddings.embed_query(question)
         contexts = store.search(client, vector, top_k=top_k)
-        answer = llm.generate(question, contexts) if contexts else "لا توجد مصادر مفهرسة بعد."
+        if config.LLM_PROVIDER == "extractive":
+            from .extractive import quote
+            answer, contexts = quote(question, contexts)
+        else:
+            answer = llm.generate(question, contexts) if contexts else "لا توجد مصادر مفهرسة بعد."
         record({'trace_id':trace_id,'provider':config.LLM_PROVIDER,'latency_ms':round((time.monotonic()-started)*1000),'sources':[c['source'] for c in contexts],'scores':[c['score'] for c in contexts],'status':'ok'})
         return Answer(question=question, answer=answer, sources=contexts)
     except Exception as exc:

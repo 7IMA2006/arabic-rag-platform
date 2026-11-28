@@ -11,7 +11,7 @@ COLLECTION = os.environ.get("ARAG_COLLECTION", "docs")
 EMBEDDING_MODEL = os.environ.get("ARAG_EMBEDDING_MODEL", "intfloat/multilingual-e5-small")
 
 # LLM provider: "echo" (offline, for CI/tests), "groq" or "ollama"
-LLM_PROVIDER = os.environ.get("ARAG_LLM_PROVIDER", "echo")
+LLM_PROVIDER = os.environ.get("ARAG_LLM_PROVIDER", "extractive")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 GROQ_MODEL = os.environ.get("ARAG_GROQ_MODEL", "llama-3.3-70b-versatile")
 OLLAMA_MODEL = os.environ.get("ARAG_OLLAMA_MODEL", "qwen2.5:3b")
