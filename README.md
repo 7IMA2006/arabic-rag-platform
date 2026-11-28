@@ -164,3 +164,15 @@ Retrieved sources now identify the immutable snapshot used for the query, plus S
 Snapshot metadata now binds model ID, configured revision, query/passage prefixes and embedding normalization. Queries reject missing/mismatched metadata, including a same-dimensional model change; rebuild older snapshots. The default E5 model is pinned to commit `614241f622f53c4eeff9890bdc4f31cfecc418b3` (verified from its primary Hugging Face API). Custom model IDs default to an empty revision; set `ARAG_EMBEDDING_REVISION` to their immutable commit for reproducibility. An explicitly empty revision follows a mutable default branch: matching configuration is not proof of identical upstream weights. Health also rejects a mismatched index rather than reporting it ready. Local model directories can also change in place. A restart is required after changing embedding settings because the model is cached. This check prevents known configuration mismatch, not malicious collection metadata or upstream supply-chain changes.
 
 Embedded-store requests use a process-local, non-waiting session guard: competing query/ingest store access returns HTTP 503 with `Retry-After: 1`, rather than opening a second client against Qdrant's exclusive local path lock. Health is 503 while the store is occupied. The guard is released and the client closed after open/body failures. Generation happens after the store session closes. This is backpressure, not a queue or throughput guarantee. Run **one API worker/process**, and stop the API before running CLI ingestion/evaluation; the guard does not coordinate separate processes. Direct low-level client calls also bypass it. Use a separately designed server deployment for multiworker traffic, not this embedded configuration.
+
+### Offline snapshot rollback drill
+
+Stop the API and all other clients first. Keep the same embedding model/revision settings as ingestion.
+
+```bash
+PYTHONPATH=src python -m arabic_rag.snapshots list
+PYTHONPATH=src python -m arabic_rag.snapshots activate snapshot_EXACT_NAME_FROM_LIST
+PYTHONPATH=src python -m arabic_rag.snapshots list
+```
+
+Activation checks the retained physical collection exists, is nonempty and has the current embedding contract. It switches only the configured alias, preserves both versions, verifies the active target and is idempotent. The list reports chunk counts, aliases and configuration compatibility. A lost commit response can mean activation succeeded: inspect the list before retry, never delete a candidate to recover. This is explicit operator rollback, not automatic content-quality approval or an on-disk backup. Reinstating an old snapshot can restore deleted/private text to query results; check its intended audience before restarting the API. No pruning command is provided.
