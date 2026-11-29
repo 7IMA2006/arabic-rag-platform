@@ -14,6 +14,9 @@ class Answer:
 
 
 def ask(question: str, top_k: int = config.TOP_K) -> Answer:
+    from .chunking import normalize_arabic
+    if not isinstance(question,str) or not 1<=len(question)<=4000 or not normalize_arabic(question):raise ValueError('question must contain nonblank normalized text, <=4000 characters')
+    if type(top_k) is not int or not 1<=top_k<=20:raise ValueError('top_k must be integer 1..20')
     import time, uuid
     from .tracing import record
     started=time.monotonic()

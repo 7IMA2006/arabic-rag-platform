@@ -79,7 +79,17 @@ def validated_snapshot(client):
     return snapshot,info
 
 
+def validate_vector(vector):
+    if not isinstance(vector,list) or not 1<=len(vector)<=10000:
+        raise ValueError('vector must be a bounded nonempty list')
+    if any(type(x) not in (int,float) or not -1e100<=x<=1e100 or not math.isfinite(x) for x in vector):
+        raise ValueError('vector values must be bounded finite numbers')
+    if not any(x!=0 for x in vector):raise ValueError('zero vector has no cosine direction')
+
+
 def search(client: QdrantClient, vector: list[float], top_k: int = config.TOP_K) -> list[dict]:
+    validate_vector(vector)
+    if type(top_k) is not int or not 1<=top_k<=20:raise ValueError('top_k must be integer 1..20')
     snapshot,info=validated_snapshot(client)
     if info.config.params.vectors.size != len(vector):
         raise ValueError("Query vector dimension does not match snapshot")
@@ -98,6 +108,7 @@ def publish_snapshot(client,chunks,vectors,alias=None):
     """Build before swapping a local alias; retain previous collections for rollback."""
     alias=alias or config.COLLECTION
     if not chunks or len(chunks)!=len(vectors):raise ValueError('nonempty corpus and one vector per chunk required')
+    for vector in vectors:validate_vector(vector)
     dimension=len(vectors[0])
     if not dimension or any(len(v)!=dimension or any(not math.isfinite(x) for x in v) for v in vectors):
         raise ValueError('vectors must have a common nonzero dimension and finite values')

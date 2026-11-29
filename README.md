@@ -176,3 +176,9 @@ PYTHONPATH=src python -m arabic_rag.snapshots list
 ```
 
 Activation checks the retained physical collection exists, is nonempty and has the current embedding contract. It switches only the configured alias, preserves both versions, verifies the active target and is idempotent. The list reports chunk counts, aliases and configuration compatibility. A lost commit response can mean activation succeeded: inspect the list before retry, never delete a candidate to recover. This is explicit operator rollback, not automatic content-quality approval or an on-disk backup. Reinstating an old snapshot can restore deleted/private text to query results; check its intended audience before restarting the API. No pruning command is provided.
+
+## Operational release 0.2
+
+Question/top_k contracts now validate before embedding/store access; normalized blanks, unknown fields and bool/string top_k fail explicitly. Invalid/zero cosine vectors fail before snapshot creation/query. Tests cover these failures and Unicode-key mismatch handling. See [ADR](docs/adr/0001-cosine-and-offline-container.md) and SECURITY.md.
+
+Container now caches commit-pinned E5 weights at build, not an index, runs nonroot and uses explicit runtime ingestion. Default index is ephemeral `/tmp/qdrant`; configure persistent storage deliberately. Set `ARAG_API_KEY`, then call protected `/ingest` before queries. Hosted CI separately builds the image and runs actual authored-corpus embedding/ingest/query/provenance/metrics with runtime network disabled and root filesystem read-only. No local Docker daemon was available. It is an operational smoke, not independent QA quality, a hermetic build or production certification. No external benchmark documents are copied into the image.

@@ -8,11 +8,11 @@ from fastapi import FastAPI, Depends, Header, HTTPException, Request
 from fastapi.responses import PlainTextResponse, JSONResponse
 from .metrics import Metrics
 from pydantic import Field
-from pydantic import BaseModel
+from pydantic import BaseModel,ConfigDict,field_validator
 
 from . import config, ingest, pipeline, store
 
-app = FastAPI(title="arabic-rag-platform", version="0.1.0")
+app = FastAPI(title="arabic-rag-platform", version="0.2.0")
 metrics=Metrics()
 
 
@@ -33,8 +33,16 @@ async def observe_http(request:Request,call_next):
 
 
 class QueryRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid')
     question: str = Field(min_length=1, max_length=4000)
-    top_k: int = __import__("pydantic").Field(default=config.TOP_K, ge=1, le=20)
+    top_k: int = __import__("pydantic").Field(default=config.TOP_K, ge=1, le=20, strict=True)
+
+    @field_validator('question')
+    @classmethod
+    def nonblank(cls,value):
+        from .chunking import normalize_arabic
+        if not normalize_arabic(value):raise ValueError('question must contain nonblank normalized text')
+        return value
 
 
 class QueryResponse(BaseModel):
@@ -46,7 +54,7 @@ def authorize(x_api_key: str | None = Header(default=None)):
     expected = os.environ.get("ARAG_API_KEY", "")
     if not expected:
         raise HTTPException(503, "Set ARAG_API_KEY before enabling API operations")
-    if not x_api_key or not secrets.compare_digest(x_api_key, expected):
+    if not x_api_key or not secrets.compare_digest(x_api_key.encode('utf-8'), expected.encode('utf-8')):
         raise HTTPException(401, "Invalid API key")
 
 
