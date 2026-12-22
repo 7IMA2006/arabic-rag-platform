@@ -20,6 +20,11 @@ metrics=Metrics()
 async def index_busy(request, exc):
     return JSONResponse(status_code=503, content={"detail": "Local index busy; retry later"}, headers={"Retry-After": "1"})
 
+
+@app.exception_handler(store.IndexUnavailable)
+async def index_unavailable(request, exc):
+    return JSONResponse(status_code=503, content={"detail": "Index unavailable"}, headers={"Retry-After": "1"})
+
 @app.middleware("http")
 async def observe_http(request:Request,call_next):
     started=time.monotonic();status=500
