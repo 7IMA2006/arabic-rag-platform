@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from qdrant_client import QdrantClient
-from arabic_rag import store,pipeline,api
+from arabic_rag import store,pipeline,api,config
 
 
 @pytest.mark.parametrize('vector',[[0.,0.],[True,0.],[10**1000,0.],[float('nan'),1.],[],None])
@@ -27,3 +27,13 @@ def test_api_no_coercion_or_extra_fields(monkeypatch):
         assert c.post('/query',json=body).status_code==422
     monkeypatch.setenv('ARAG_API_KEY','non-ascii-\u00e9')
     assert c.get('/metrics').status_code==401
+
+
+def test_query_before_any_index_returns_503_not_500(monkeypatch,tmp_path):
+    # An unpublished index is a service state, not a server crash.
+    monkeypatch.setenv('ARAG_API_KEY','test-only')
+    monkeypatch.setattr(config,'QDRANT_PATH',str(tmp_path/'empty-index'))
+    c=TestClient(api.app,headers={'X-API-Key':'test-only'},raise_server_exceptions=False)
+    r=c.post('/query',json={'question':'ما عاصمة مصر؟'})
+    assert r.status_code==503 and r.headers.get('Retry-After')=='1'
+    assert c.get('/health').status_code==503
