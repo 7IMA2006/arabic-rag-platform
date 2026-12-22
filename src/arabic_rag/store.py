@@ -28,6 +28,10 @@ class StoreBusy(RuntimeError):
     """The single local store is in use by another request."""
 
 
+class IndexUnavailable(RuntimeError):
+    """No published snapshot exists for the configured collection or alias."""
+
+
 _session_lock = threading.Lock()
 
 
@@ -72,6 +76,10 @@ def upsert_chunks(client: QdrantClient, chunks: list[dict], vectors: list[list[f
 def validated_snapshot(client):
     aliases={a.alias_name:a.collection_name for a in client.get_aliases().aliases}
     snapshot=aliases.get(config.COLLECTION,config.COLLECTION)
+    # Check existence before reading: the embedded client raises a bare ValueError
+    # for an unknown collection, which callers cannot tell from a bad request.
+    if snapshot not in {c.name for c in client.get_collections().collections}:
+        raise IndexUnavailable('No published index for the configured collection')
     info=client.get_collection(snapshot)
     metadata=info.config.metadata or {}
     if metadata.get("embedding_contract") != embedding_contract():
